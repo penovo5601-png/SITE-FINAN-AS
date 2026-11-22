@@ -19,7 +19,7 @@ export default function GuidePanel({ symbol }: { symbol: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     const c = new AbortController(); setG(null); setErr(null);
-    fetch(`/api/guide?symbol=${encodeURIComponent(symbol)}`, { signal: c.signal }).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error); setG(j.guide); setCurrency(j.currency); setTab(j.guide.semaforo.decision === "COMPRAR" ? "buy" : "wait"); }).catch(e => { if (!c.signal.aborted) setErr(String(e.message ?? e)); });
+    fetch(`/api/guide-metodo?symbol=${encodeURIComponent(symbol)}`, { signal: c.signal }).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error); setG(j.guide); setCurrency(j.currency); setTab(j.guide.semaforo.decision === "COMPRAR" ? "buy" : "wait"); }).catch(e => { if (!c.signal.aborted) setErr(String(e.message ?? e)); });
     return () => c.abort();
   }, [symbol]);
   if (err) return <div className="panel p-6 text-[13px] text-ink-400">Método do guia indisponível: {err}</div>;

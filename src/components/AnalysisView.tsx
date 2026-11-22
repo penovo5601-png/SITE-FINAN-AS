@@ -8,6 +8,7 @@ import ResilientCandleChart from "./ResilientCandleChart";
 import CompanyResearchPanel from "./CompanyResearchPanel";
 import GuideResearchPanel from "./GuideResearchPanel";
 import ConfluencePanel from "./ConfluencePanel";
+import GuidePanel from "./GuidePanel";
 import StockNews from "./StockNews";
 import DecisionPanel from "./DecisionPanel";
 import { Meter, ScoreDial, SectionTitle, Stat, VerdictBadge, type Verdict } from "./ui";
@@ -223,6 +224,9 @@ export default function AnalysisView() {
       <StockNews key={symbol} symbol={symbol} />
       <DecisionPanel audit={a.decision} currency={a.currency} />
       <ConfluencePanel report={a.confluence} />
+
+      {/* ---------------- MÉTODO DO GUIA PRÁTICO ---------------- */}
+      <GuidePanel key={`guide-${a.symbol}`} symbol={a.symbol} />
 
       {/* ---------------- PLANO ---------------- */}
       <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">

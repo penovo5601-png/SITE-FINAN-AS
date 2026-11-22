@@ -9,6 +9,7 @@ const LINKS_MAIN = [
   { href: "/universo", label: "Universo de ações" },
   { href: "/guia", label: "Guia & pares" },
   { href: "/carteiras", label: "Carteiras até 100k" },
+  { href: "/carteiras/tatica", label: "Tática +6% / 2 meses" },
   { href: "/grafico", label: "Analisar gráfico (foto)" },
 ];
 
@@ -17,6 +18,7 @@ const LINKS_CHART = [
   { href: "/universo", label: "Universo de ações" },
   { href: "/guia", label: "Guia & pares" },
   { href: "/carteiras", label: "Carteiras até 100k" },
+  { href: "/carteiras/tatica", label: "Tática +6% / 2 meses" },
   { href: "/", label: "Avaliação de ações" },
 ];
 
@@ -61,7 +63,7 @@ export default function Nav({ variant = "main" }: { variant?: NavVariant }) {
 
         <nav className="order-3 flex w-full flex-wrap items-center gap-1 sm:order-2 sm:w-auto sm:flex-1">
           {LINKS.map((l) => {
-            const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
+            const active = l.href === "/" || l.href === "/carteiras" ? pathname === l.href : pathname.startsWith(l.href);
             return (
               <Link
                 key={l.href}

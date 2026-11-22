@@ -1,4 +1,4 @@
 import type {Metadata} from "next";
 import PortfolioWorkspace from "@/components/PortfolioWorkspace";
 export const metadata:Metadata={title:"Carteiras de ações até 100.000 € · TickerLab",description:"Composições académicas diversificadas, quantidades inteiras, hipóteses, custos e cenários de retorno em EUR. Só ações."};
-export default function PortfolioPage(){return <PortfolioWorkspace/>;}
+export default function PortfolioPage(){return <div className="space-y-4"><a href="/carteiras/tatica" className="block rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-100 hover:bg-emerald-500/15"><span className="font-bold">🎯 Precisas de +6% em 1–2 meses?</span> Abre a <span className="underline">Carteira Tática</span>: 7 ações com tendência confirmada (preço &gt; MM20 &gt; MM50, MACD, RSI 50–70), catalisadores dentro do prazo, probabilidade de atingir o objetivo e tese escrita por ação ("o que me leva a acreditar", catalisadores, plano de saída, riscos).</a><PortfolioWorkspace/></div>;}
