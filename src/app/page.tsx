@@ -18,13 +18,13 @@ const FLAGS: Record<string, string> = {
 
 export default async function Home() {
   if (getSiteMode() === "chart") redirect("/grafico");
-  await ensureSeeded();
-  const [total, markets, featured, recent] = await Promise.all([
-    countTickers(),
-    marketStats(),
-    featuredTickers(16),
-    recentAnalyses(10),
-  ]);
+  let total = 0, markets: Awaited<ReturnType<typeof marketStats>> = [], featured: Awaited<ReturnType<typeof featuredTickers>> = [], recent: Awaited<ReturnType<typeof recentAnalyses>> = [];
+  try {
+    await ensureSeeded();
+    [total, markets, featured, recent] = await Promise.all([countTickers(), marketStats(), featuredTickers(16), recentAnalyses(10)]);
+  } catch (err) {
+    console.error("[home] dados indisponíveis, a renderizar com fallback:", err);
+  }
 
   const topMarkets = markets.slice(0, 14);
 
