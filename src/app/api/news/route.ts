@@ -18,5 +18,9 @@ export async function GET(req: Request) {
   await ensureSeeded();
   const ticker = await getTicker(symbol);
   const feed = await fetchStockNews({ symbol: ticker?.symbol ?? symbol, name: ticker?.name, countryCode: ticker?.countryCode }, url.searchParams.get("refresh") === "1");
-  return NextResponse.json({ ...applyNewsWindow(feed, hours), materiality: analyzeNewsLayer(applyNewsWindow(feed, hours).articles), version: RESEARCH_VERSION }, { headers: { "Cache-Control": "no-store" } });
+  const windowed = applyNewsWindow(feed, hours);
+  return NextResponse.json(
+    { ...windowed, materiality: analyzeNewsLayer(windowed.articles), version: RESEARCH_VERSION },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
