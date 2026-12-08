@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { applyNewsWindow, fetchStockNews } from "@/lib/news";
+import { analyzeNewsLayer } from "@/lib/news-materiality";
 import { ensureSeeded, getTicker } from "@/lib/universe";
 import { RESEARCH_VERSION } from "@/lib/analyze-market";
 
@@ -17,5 +18,5 @@ export async function GET(req: Request) {
   await ensureSeeded();
   const ticker = await getTicker(symbol);
   const feed = await fetchStockNews({ symbol: ticker?.symbol ?? symbol, name: ticker?.name, countryCode: ticker?.countryCode }, url.searchParams.get("refresh") === "1");
-  return NextResponse.json({ ...applyNewsWindow(feed, hours), version: RESEARCH_VERSION }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ ...applyNewsWindow(feed, hours), materiality: analyzeNewsLayer(applyNewsWindow(feed, hours).articles), version: RESEARCH_VERSION }, { headers: { "Cache-Control": "no-store" } });
 }

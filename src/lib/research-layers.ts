@@ -1,0 +1,25 @@
+export type LayerId="price"|"fundamentals"|"filings"|"news"|"macro"|"decision";
+export type ResearchLayer={id:LayerId;label:string;question:string;status:"available"|"partial"|"unavailable"|"context";details:string[];inputs:string[];limits:string[];weight:number};
+export type LayeredResearch={version:"2026.11-layered-v6";symbol:string;marketAsOf:string|null;layers:ResearchLayer[];coverage:number;principle:string};
+export type LayerInput={
+ symbol:string;marketAsOf?:string|null;bars?:number;trend?:string;indicators?:string[];
+ valuation?:{per?:number|null;pbv?:number|null;roe?:number|null;peers?:number;quality?:number|null;intrinsic?:string|null};
+ filings?:{available:boolean;source?:string;period?:string|null;items?:string[];limitations?:string[]};
+ news?:{count:number;publishers:number;newest?:string|null};
+ macro?:string[];decision?:string;verdict?:string;
+};
+const N=(label:string,question:string,status:ResearchLayer["status"],details:string[],inputs:string[],limits:string[],weight:number):ResearchLayer=>({id:"price",label,question,status,details,inputs,limits,weight});
+export function buildLayeredResearch(x:LayerInput):LayeredResearch{
+ const layers:ResearchLayer[]=[];
+ layers.push({id:"price",label:"1 · Preço e indicadores",question:"O preço já está a subir ou a descer?",status:(x.bars??0)>=60?"available":"unavailable",details:[x.trend?`Tendência: ${x.trend}.`:"Sem tendência classificada.",...(x.indicators??[])],inputs:[`${x.bars??0} barras OHLCV ajustadas verificadas`],limits:["Indicadores são desfasados; não preveem por si só."],weight:0.3});
+ const v=x.valuation??{};const vCount=[v.per,v.pbv,v.roe,v.quality].filter(n=>n!=null).length;
+ layers.push({id:"fundamentals",label:"2 · Valoração, qualidade e pares",question:"A empresa é sólida e o preço é coerente com os pares?",status:vCount>=3?"available":vCount>0?"partial":"unavailable",details:[v.per!=null?`PER ${v.per.toFixed(2)}`:"PER indisponível",v.pbv!=null?`PBV ${v.pbv.toFixed(2)}`:"PBV indisponível",v.roe!=null?`ROE ${v.roe.toFixed(1)}%`:"ROE indisponível",v.peers!=null?`${v.peers} concorrentes da indústria`:"Sem pares elegíveis",...(v.intrinsic?[v.intrinsic]:[])],inputs:["TradingView · snapshot e demonstrações","Yahoo Finance · séries anuais","FX observada quando necessário"],limits:["Rácios são instantâneos e podem usar bases contabilísticas diferentes.","DCF é hipótese, nunca valor garantido."],weight:0.25});
+ const f=x.filings??{available:false};
+ layers.push({id:"filings",label:"3 · Documentos oficiais (SEC EDGAR)",question:"Os números vêm de fontes primárias?",status:f.available?"context":"unavailable",details:f.available?[...(f.items??[]),...(f.period?[`Último período: ${f.period}`]:[])]:["Para emissores dos EUA com CIK identificado, os factos XBRL da SEC são a camada primária.","Para emissores europeus não há equivalente EDGAR nesta implementação; não se inventou uma fonte oficial."],inputs:[f.source??"https://www.sec.gov/about/developer-resources"],limits:["Dados XBRL podem ser revistos; o campo é uma data de período, não data de publicação.","A SEC limita pedidos a 10 por segundo: a app usa acesso moderado e cache."],weight:0.12});
+ const nw=x.news??{count:0,publishers:0};
+ layers.push({id:"news",label:"4 · Notícias e eventos",question:"Há contexto recente que possa explicar o movimento?",status:nw.count>0?"partial":"unavailable",details:[`${nw.count} manchetes verificadas nas últimas 72 horas; ${nw.publishers} publicadores.`,nw.newest?`Mais recente: ${nw.newest.slice(0,16).replace("T"," ")} UTC.`:"Sem manchetes admissíveis."],inputs:["Yahoo Finance RSS","Google News RSS"],limits:["Só datas de publicação verificadas; nada com mais de 72 horas.","Manchetes não são comunicados oficiais e podem estar já refletidas no preço."],weight:0.12});
+ layers.push({id:"macro",label:"5 · Contexto macro e metodológico",question:"Que horizontes e pressupostos são válidos?",status:"context",details:x.macro??["Sem contexto macro adicional nesta consulta."],inputs:["Goldman Sachs Research","J.P. Morgan Global Research / Asset Management","CFA Institute","AQR","Morningstar","FactSet","Investopedia / formação CFA"],limits:["Perspetivas públicas de 12 meses ou 10–15 anos não validam um retorno de 1–2 meses.","Nenhuma destas fontes recomenda este ticker específico."],weight:0.08});
+ layers.push({id:"decision",label:"6 · Regras de decisão e invalidação",question:"O que me faria mudar de ideia?",status:x.verdict?"available":"unavailable",details:x.decision?[x.decision]:["Sem decisão suficientemente fundamentada."],inputs:["Regras do guia","Confluência de famílias","Verificação histórica walk-forward"],limits:["Regras são heurísticas, não previsões calibradas.","Esperar é uma decisão válida."],weight:0.15});
+ const coverage=layers.filter(l=>l.status==="available"||l.status==="context").length/layers.length*100;
+ return{version:"2026.11-layered-v6",symbol:x.symbol,marketAsOf:x.marketAsOf??null,layers,coverage,principle:"Cada camada responde a uma pergunta diferente. Ausência de dados não é preenchida com opinião; o peso das camadas é transparente e o veredicto é separado do contexto de terceiros."};
+}

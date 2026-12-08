@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import type {ValuationVerdict} from "@/lib/verdict-framework";
+import ResearchLayersPanel from "./ResearchLayersPanel";
 import type {InstitutionalSource} from "@/lib/institutional-research";
 const tone={positive:"border-emerald-500/35 bg-emerald-500/8 text-emerald-300",negative:"border-rose-500/35 bg-rose-500/8 text-rose-300",mixed:"border-amber-signal/35 bg-amber-signal/8 text-amber-200",missing:"border-slate-700 bg-slate-900/50 text-slate-400"};
 const answerTone={"COMPRAR":"text-emerald-400 border-emerald-500/45 bg-emerald-500/10","AGUARDAR":"text-amber-300 border-amber-500/40 bg-amber-500/10","NÃO COMPRAR":"text-rose-400 border-rose-500/40 bg-rose-500/10"};
@@ -17,5 +18,6 @@ export default function VerdictPanel({symbol,marketAsOf}:{symbol:string;marketAs
   <div><h3 className="text-sm font-bold text-slate-200">Regras que apliquei</h3><ul className="mt-2 grid gap-1.5 sm:grid-cols-2">{verdict.rules.map(r=><li key={r} className="text-[11px] leading-relaxed text-slate-400">• {r}</li>)}</ul></div>
   <div className="rounded-xl border border-sky-500/20 bg-sky-500/5 p-4"><h3 className="text-xs font-bold text-sky-200">Horizonte e fontes institucionais públicas</h3><p className="mt-2 text-[11px] leading-relaxed text-amber-200">{warning}</p><div className="mt-3 space-y-3">{sources.map(s=><div key={s.id} className="rounded-lg border border-slate-800 bg-slate-950/40 p-3"><div className="flex flex-wrap items-baseline justify-between gap-2"><a href={s.url} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold text-sky-300 hover:underline">{s.institution} · {s.title} ↗</a><span className="font-mono text-[9px] text-slate-500">{s.publishedAt} · {s.horizon}</span></div><p className="mt-1.5 text-[10.5px] leading-relaxed text-slate-400">{s.claim}</p><p className="mt-1 text-[10px] text-slate-500">Usar para: {s.usableFor} | Não usar para: {s.notUsableFor}</p></div>)}</div><p className="mt-3 text-[10px] text-slate-500">Estes resumos são contexto metodológico. O veredicto acima pertence a este site; nenhuma instituição citada recomenda esta ação.</p></div>
   <details className="border-t border-slate-800 pt-3"><summary className="cursor-pointer text-xs font-semibold text-slate-400">Limitações do veredicto</summary><ul className="mt-2 space-y-1.5">{verdict.limitations.map(l=><li key={l} className="text-[10.5px] leading-relaxed text-slate-500">• {l}</li>)}</ul></details>
+  <ResearchLayersPanel symbol={symbol}/>
  </section>;
 }

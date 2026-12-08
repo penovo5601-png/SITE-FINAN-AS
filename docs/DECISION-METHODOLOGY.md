@@ -91,3 +91,12 @@ guardar o JSON. Repetir com dados revistos da fonte pode gerar outro hash.
 Incluem limites exatos de 72h, cache expirada, datas futuras/inválidas, não
 sobreposição de resultados, execução seguinte, custos, resistência a alterações
 futuras, amostra insuficiente, coerência de cenários e independência do zoom.
+
+
+## Camadas de informação (v6)
+
+O veredicto é acompanhado por seis camadas com funções distintas: preço/indicadores, valoração/qualidade/pares, documentos oficiais, notícias, contexto macro e regras de decisão. A cobertura é calculada a partir das camadas disponíveis; o que falta não é preenchido com opinião.
+
+Fontes públicas acrescentadas: Morningstar (moat/DCF), FactSet (earnings e P/E), CFA Institute, AQR, SEC EDGAR, BCE e FRED. Cada uma tem horizonte, utilização válida e limites descritos na aplicação. Nenhuma recomenda um ticker específico.
+
+A camada de notícias usa apenas publicações até 72 horas e uma heurística explícita de materialidade sobre o título (resultados, orientação, operações, risco, capital, catalisadores). Um título comum não altera o veredicto; a simples atualidade não é impacto.
