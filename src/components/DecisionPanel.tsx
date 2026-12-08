@@ -22,6 +22,9 @@ export default function DecisionPanel({ audit, currency }: { audit: DecisionAudi
         <button onClick={download} className="rounded-xl border border-slate-700 bg-slate-950/50 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-sky-400/50">↓ Descarregar auditoria</button>
       </div>
       <div className="space-y-5 p-5 sm:p-6">
+        <div className="rounded-xl border border-sky-800/40 bg-sky-950/20 p-3 text-[11px] leading-relaxed text-slate-300">
+          <b className="text-slate-100">Fonte e independência:</b> este veredito é do modelo do site, não é research nem recomendação de Goldman Sachs/J.P. Morgan. Usa os princípios públicos de separar hipóteses, risco, fontes e conflitos — ver <a className="text-sky-300 underline" href="https://www.goldmansachs.com/disclaimer/sales-and-trading-invest-rec-disclosures" target="_blank" rel="noopener noreferrer">Goldman Sachs (disclosures)</a> e <a className="text-sky-300 underline" href="https://am.jpmorgan.com/us/en/asset-management/institutional/insights/portfolio-insights/ltcma/" target="_blank" rel="noopener noreferrer">J.P. Morgan (hipóteses de longo prazo)</a>. Nenhuma destas páginas fornece recomendação sobre o ticker analisado.
+        </div>
         <div className={`rounded-xl border px-4 py-3 ${gradeTone}`}><div className="text-xs font-bold">{audit.gradeLabel}</div><p className="mt-1 text-[11px] leading-relaxed">Inclinação técnica: <strong>{audit.rawVerdict}</strong> · veredicto após verificações: <strong>{audit.finalVerdict}</strong>. Suporte num teste histórico não transforma este sinal numa decisão garantida.</p></div>
 
         <div className="grid gap-3 lg:grid-cols-3">{audit.scenarios.map(s => {
