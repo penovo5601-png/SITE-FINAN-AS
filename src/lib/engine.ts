@@ -1,3 +1,4 @@
+import type { ValuationVerdict } from "./verdict-framework";
 import type { Candle, ChartBundle } from "./yahoo";
 import type { ConfluenceReport } from "./confluence";
 import type { GuideReport } from "./practical-guide";
@@ -155,6 +156,7 @@ export type Fundamentals = {
 };
 
 export type StockAnalysis = {
+  valuationVerdict?: ValuationVerdict;
   guide?: GuideReport;
   company?: CompanyResearch;
   historyEvidence?: HistoryEvidence;

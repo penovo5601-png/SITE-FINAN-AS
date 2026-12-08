@@ -3,6 +3,7 @@ import { applyConfluence } from "./confluence";
 import { toWeekly, type MarketData } from "./market-data";
 import { technicalFromHistory } from "./technical-model";
 import { validateCandleHistory } from "./validation";
+import { valuationVerdict } from "./verdict-framework";
 import { attachDecisionAudit } from "./decision-audit";
 import type { StockNewsFeed } from "./news";
 export { RESEARCH_VERSION } from "./research-policy";
@@ -38,6 +39,7 @@ export function analyzeMarket(
   analysis.historyEvidence=md.historyEvidence;
   analysis.chartCandles=md.candles??analysis.candles;
   if(analysis.candles.length<2&&md.candles&&md.candles.length>=2){analysis.candles=md.candles.slice(-180);analysis.bars=analysis.candles.length;}
+  analysis.valuationVerdict = valuationVerdict(md.symbol, md.validationCandles ?? md.candles ?? [], Date.now(), analysis.company ? { per: analysis.company.peerContext.per, roe: analysis.company.peerContext.roe, peersPerMedian: analysis.company.peerContext.peersPerMedian } : undefined);
   analysis.updatedAt = Date.now();
   return attachDecisionAudit(analysis, { history: researchHistory, source: md.historySource === "nenhuma" ? md.source : md.historySource, scanner: md.scanner, quoteAsOf: md.quoteAsOf, news });
 }

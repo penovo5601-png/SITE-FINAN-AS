@@ -7,6 +7,7 @@ import type { StockAnalysis } from "@/lib/engine";
 import ResilientCandleChart from "./ResilientCandleChart";
 import CompanyResearchPanel from "./CompanyResearchPanel";
 import GuideResearchPanel from "./GuideResearchPanel";
+import VerdictPanel from "./VerdictPanel";
 import ConfluencePanel from "./ConfluencePanel";
 import GuidePanel from "./GuidePanel";
 import StockNews from "./StockNews";
@@ -220,6 +221,7 @@ export default function AnalysisView() {
       </div>
       <ResilientCandleChart symbol={symbol} analysis={a} />
       <CompanyResearchPanel key={a.symbol} report={a.company} price={a.price} />
+      <VerdictPanel symbol={a.symbol} marketAsOf={a.historyEvidence?.lastBarAt} />
       <GuideResearchPanel report={a.guide} symbol={a.symbol} />
       <StockNews key={symbol} symbol={symbol} />
       <DecisionPanel audit={a.decision} currency={a.currency} />
