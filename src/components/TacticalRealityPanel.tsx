@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import type { TacticalReview } from "@/lib/tactical-reality";
+import TacticalAuditPanel from "./TacticalAuditPanel";
 const AlertTriangle = ({className=""}: {className?:string}) => <span className={className}>⚠</span>;
 const CheckCircle2 = ({className=""}: {className?:string}) => <span className={className}>✓</span>;
 const XCircle = ({className=""}: {className?:string}) => <span className={className}>✕</span>;
@@ -50,6 +51,7 @@ export function TacticalRealityPanel() {
       {error && <p role="alert" className="mt-3 rounded-xl border border-rose-800 bg-rose-950/40 p-3 text-xs text-rose-200">{error}. A lista anterior continua visível apenas quando os dados são obtidos; nenhuma ordem é inferida de dados em falta.</p>}
     </div>
 
+    <TacticalAuditPanel base="/?symbol=" />
     {report && <>
       <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
         <h2 className="text-lg font-bold text-white">1 · Auditoria da lista que foi sugerida</h2><p className="mt-1 text-xs text-slate-400">{audit!.method}</p>

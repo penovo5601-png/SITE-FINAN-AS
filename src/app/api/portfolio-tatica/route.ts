@@ -1,3 +1,7 @@
 import {NextResponse} from "next/server";
-export const dynamic="force-dynamic";
-export function GET(){return NextResponse.json({error:"O objetivo de +6% em 1–2 meses foi retirado: retornos de curto prazo não são previsíveis com rigor. Usa /carteiras com horizontes de 6–24 meses e hipóteses explícitas.",canonical:"/carteiras"},{status:410,headers:{"Cache-Control":"no-store"}});}
+import {runTacticalAudit} from "@/lib/tactical-audit";
+export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=60;
+export async function GET(){
+ try{const audit=await runTacticalAudit();return NextResponse.json({audit,status:"EM CAIXA",recommendation:"Não abrir posições sem confirmação atual; meta de +6% em 1–2 meses não fundamentada."},{headers:{"Cache-Control":"no-store"}});}
+ catch(e){console.error("tactical audit",e);return NextResponse.json({error:"Auditoria temporariamente indisponível; não apresentamos uma carteira sem confirmação."},{status:503});}
+}
