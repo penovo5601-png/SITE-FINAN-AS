@@ -1,3 +1,3 @@
-import {redirect} from "next/navigation";
-export const dynamic="force-dynamic";
-export default function LegacyTacticalPage(){redirect("/carteiras");}
+import { TacticalRealityPanel } from "@/components/TacticalRealityPanel";
+export const dynamic = "force-dynamic";
+export default function TacticalReviewPage() { return <TacticalRealityPanel />; }

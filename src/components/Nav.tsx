@@ -9,7 +9,7 @@ const LINKS_MAIN = [
   { href: "/universo", label: "Universo de ações" },
   { href: "/guia", label: "Guia & pares" },
   { href: "/carteiras", label: "Carteiras até 100k" },
-  { href: "/carteiras/tatica", label: "Tática +6% / 2 meses" },
+  { href: "/carteiras/tatica", label: "Revisão tática + auditoria" },
   { href: "/grafico", label: "Analisar gráfico (foto)" },
 ];
 
@@ -18,7 +18,7 @@ const LINKS_CHART = [
   { href: "/universo", label: "Universo de ações" },
   { href: "/guia", label: "Guia & pares" },
   { href: "/carteiras", label: "Carteiras até 100k" },
-  { href: "/carteiras/tatica", label: "Tática +6% / 2 meses" },
+  { href: "/carteiras/tatica", label: "Revisão tática + auditoria" },
   { href: "/", label: "Avaliação de ações" },
 ];
 
