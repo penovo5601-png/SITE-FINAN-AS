@@ -1,4 +1,4 @@
-import { getCandles, type OhlcCandle } from "./candles";
+import { getCandles, type OhlcCandle } from "./tactical-candles";
 import { fetchEuroUniverse, type UniverseRow } from "./peers";
 import { buildGuideAnalysis } from "./guide";
 
@@ -35,7 +35,7 @@ export async function auditEarlierPicks(): Promise<HistoricAudit> {
   const verified = firstList.map(x=>x.returnPct).filter((x): x is number => x !== null);
   return {
     publishedReferenceDate: BASELINE_DATE,
-    method: "Proxy retrospetiva: fecho da primeira sessão em/apos 23/11/2026 até ao último fecho disponível; 7 ações da lista inicial com pesos IGUAIS. Sem reconstituir compras reais.",
+    method: "Proxy retrospetiva: fechos OHLC não ajustados da primeira sessão em/apos 23/11/2026 até ao último fecho disponível; 7 ações da lista inicial com pesos IGUAIS. Sem reconstituir compras reais nem incluir dividendos.",
     firstList, laterList, equalWeightFirstListPct: verified.length === FIRST_PICKS.length ? r(mean(verified)) : null,
     lossCount: verified.filter(x=>x<0).length,
     dataAsOf: firstList.map(x=>x.lastDate).filter((x): x is string=>!!x).sort().at(0) || null,
@@ -46,7 +46,7 @@ export async function auditEarlierPicks(): Promise<HistoricAudit> {
 export interface Diagnostic { samples: number; wins: number; winRatePct: number | null; avgNetPct: number | null; note: string }
 export interface CandidateReview {
   symbol: string; name: string; sector: string; country: string;
-  status: "APROVADA PARA ESTUDO" | "REJEITADA" | "SEM DADOS";
+  status: "APROVADA PARA ESTUDO" | "EM OBSERVAÇÃO" | "REJEITADA" | "SEM DADOS";
   checks: { name: string; passed: boolean; detail: string }[];
   close: number | null; asOf: string | null; source: string;
   oneMonthPct: number | null; threeMonthPct: number | null;
@@ -81,9 +81,10 @@ function diagnostic(c: OhlcCandle[], horizon: number): Diagnostic {
 
 function shortlist(u: UniverseRow[]): UniverseRow[] {
   const supported = new Set(["EURONEXT", "BME", "XETR", "MIL", "VIE", "FWB"]);
-  return u.filter(x=>supported.has(x.tv.split(":")[0]) && x.currency==="EUR" && !!x.price && x.price>0 && (x.marketCap??0)>2e9 && (x.avgVol??0)*x.price>1e6 && x.rsi!==null && x.sma20!==null && x.sma50!==null && x.macd!==null && x.macdSignal!==null)
-    .sort((a,b)=>((b.perf3m??-100)+(b.perf1m??-100))-((a.perf3m??-100)+(a.perf1m??-100)))
-    .slice(0,18);
+  return u.filter(x=>supported.has(x.tv.split(":")[0]) && x.currency==="EUR" && !!x.price && x.price>0 && (x.marketCap??0)>2e9 && (x.avgVol??0)*x.price>1e6 && x.rsi!==null && x.sma20!==null && x.sma50!==null && x.macd!==null && x.macdSignal!==null && (x.perf1m??-99)>0 && (x.perf1m??99)<=15 && (x.perf3m??-99)>0 && x.rsi>=45 && x.rsi<=70)
+    // Momentum com teto: não recompensar indefinidamente quem já subiu muito.
+    .sort((a,b)=>Math.min(12,b.perf1m??0)+Math.min(18,(b.perf3m??0)*0.55)+Math.min(20,(b.roe??0)*0.25)-Math.min(12,(a.perf1m??0))-Math.min(18,(a.perf3m??0)*0.55)-Math.min(20,(a.roe??0)*0.25))
+    .slice(0,30);
 }
 
 export async function buildTacticalReview(budget=100000, horizonMonths=2, targetPct=6): Promise<TacticalReview> {
@@ -92,7 +93,9 @@ export async function buildTacticalReview(budget=100000, horizonMonths=2, target
   const t=Math.max(1,Math.min(15,Number(targetPct)||6));
   const [universe, audit]=await Promise.all([fetchEuroUniverse().catch(()=>[] as UniverseRow[]),auditEarlierPicks()]);
   const scan=shortlist(universe);
-  const horizon=h*21;
+  // A janela de avaliação é de 10–20 sessões; 40+ sessões em 2 anos não produziria amostra suficiente.
+  // Isto é apenas diagnóstico histórico, NÃO valida a carteira fora da amostra.
+  const diagnosticHorizon = h === 1 ? 10 : 20;
   const candidates=await Promise.all(scan.map(async (x: UniverseRow): Promise<CandidateReview> => {
     const result=await getCandles(x.symbol,"2y").catch(()=>null);
     const candles=result?.candles||[];const last=candles.at(-1);const close=last?.c??null;
@@ -101,18 +104,22 @@ export async function buildTacticalReview(budget=100000, horizonMonths=2, target
     const recent3=close&&candles.length>65?r((close/candles.at(-65)!.c-1)*100):null;
     const gap=close&&x.price?r(Math.abs(close/x.price-1)*100):null;
     const guide=close&&candles.length>=150?buildGuideAnalysis({symbol:x.symbol,name:x.name,price:close,currency:"EUR",candles,fundamentals:{per:x.per,pbv:x.pbv,roe:x.roe,dy:x.dy,payout:x.payout},peers:[]}):null;
-    const diag=candles.length>=200?diagnostic(candles,horizon):null;
+    const diag=candles.length>=200?diagnostic(candles,diagnosticHorizon):null;
+    const daysToEarnings=x.nextEarnings?Math.round((x.nextEarnings*1000-Date.now())/DAY):null;
     const checks=[
       {name:"Velas OHLCV completas e recentes",passed:candles.length>=200&&age<=5&&result?.source!=="nenhuma"&&candles.slice(-20).filter(c=>c.v>0&&c.h>c.l).length>=16,detail:`${candles.length} velas; último fecho ${last?dateOf(last.t):"N/D"} (${result?.source||"N/D"}); OHLCV completo ${candles.slice(-20).filter(c=>c.v>0&&c.h>c.l).length}/20.`},
       {name:"Cotação consistente entre fontes",passed:gap!==null&&gap<=2,detail:`Diferença scanner/fecho: ${gap??"N/D"}% (limite 2%).`},
-      {name:"Momento atual não negativo",passed:recent1!==null&&recent3!==null&&recent1>0&&recent3>0,detail:`1M ${recent1??"N/D"}%; 3M ${recent3??"N/D"}%.`},
+      {name:"Momentum positivo sem comprar extensão",passed:recent1!==null&&recent3!==null&&recent1>0&&recent1<=15&&recent3>0&&!!close&&!!guide&&close<=guide.movingAverages.mm20*1.08,detail:`1M ${recent1??"N/D"}% (limite +15%); 3M ${recent3??"N/D"}%; preço até 8% acima da MM20.`},
       {name:"Tendência confirmada no histórico",passed:guide?.trend.kind==="BULLISH"&&guide?.trend.confirmed===true&&guide?.movingAverages.light==="VERDE",detail:guide?`${guide.trend.label}, ${guide.trend.contacts} contactos; MM20 ${guide.movingAverages.mm20}, MM50 ${guide.movingAverages.mm50}.`:"Sem velas suficientes."},
       {name:"Semáforo sem sinais contrários",passed:!!guide&&guide.semaforo.greens>=4&&guide.semaforo.reds===0,detail:guide?`${guide.semaforo.greens} verdes, ${guide.semaforo.reds} vermelhos.`:"Não observável."},
-      {name:"Teste histórico não contradiz",passed:!!diag&&diag.samples>=8&&(diag.winRatePct??0)>55&&(diag.avgNetPct??0)>0,detail:diag?`${diag.samples} sinais, acerto ${diag.winRatePct??"N/D"}%, retorno líquido médio ${diag.avgNetPct??"N/D"}%. Exige >=8, >55%, média >0.`:"Amostra indisponível."},
+      {name:"Qualidade fundamental mínima",passed:x.per!==null&&x.per>0&&x.per<=30&&x.roe!==null&&x.roe>=8,detail:`PER ${x.per?.toFixed(1)??"N/D"} (0–30); ROE ${x.roe?.toFixed(1)??"N/D"}% (mínimo 8%). Dados do scanner, a confirmar no relatório da emitente.`},
+      {name:"Sem resultados iminentes não analisados",passed:daysToEarnings===null||daysToEarnings<0||daysToEarnings>7,detail:daysToEarnings===null?"Data de resultados não disponível; confirmar no site da emitente.":`Resultados em ${daysToEarnings} dias. Janela de 0–7 dias exige análise específica antes de entrar.`},
+      {name:"Diagnóstico histórico não contradiz",passed:!!diag&&diag.samples>=(diagnosticHorizon===10?8:5)&&(diag.winRatePct??0)>=55&&(diag.avgNetPct??0)>0,detail:diag?`${diag.samples} sinais não sobrepostos de ${diagnosticHorizon} sessões; acerto observado ${diag.winRatePct??"N/D"}%, retorno líquido médio ${diag.avgNetPct??"N/D"}%. Exige ≥${diagnosticHorizon===10?8:5} sinais, ≥55% e média >0; NÃO é probabilidade futura.`:"Amostra indisponível."},
     ];
     const approved=checks.every(z=>z.passed);
+    const observation=checks[0].passed&&checks[1].passed&&!!guide&&guide.trend.kind==="BULLISH"&&guide.semaforo.greens>=3&&guide.semaforo.reds<=1;
     const stop=close? r(Math.min(close*0.98,Math.max(close*0.94, (guide?.levels.support??close*0.94)*0.995))):null;
-    return {symbol:x.symbol,name:x.name,sector:x.sector??"N/D",country:x.country,status:!close?"SEM DADOS":approved?"APROVADA PARA ESTUDO":"REJEITADA",checks,close:close?r(close):null,asOf:last?dateOf(last.t):null,source:result?.source||"nenhuma",oneMonthPct:recent1,threeMonthPct:recent3,stop,riskPerSharePct:close&&stop?r((1-stop/close)*100):null,diagnostic:diag,evidence:approved?[`Preço ${close?.toFixed(2)} acima de MM20 ${guide?.movingAverages.mm20} e MM50 ${guide?.movingAverages.mm50} em ${dateOf(last!.t)}.`,`Tendência ${guide?.trend.label.toLowerCase()} com ${guide?.trend.contacts} contactos e ${guide?.semaforo.greens} sinais verdes/0 vermelhos.`,`1M ${recent1}%; 3M ${recent3}%; teste histórico: ${diag!.wins}/${diag!.samples} sinais positivos (não calibra futuro).`]:[],invalidation:guide?`Perda do suporte ${guide.levels.support} € ou fecho abaixo da MM50 ${guide.movingAverages.mm50} € invalida a tese.`:"Sem informação suficiente para um plano."};
+    return {symbol:x.symbol,name:x.name,sector:x.sector??"N/D",country:x.country,status:!close?"SEM DADOS":approved?"APROVADA PARA ESTUDO":observation?"EM OBSERVAÇÃO":"REJEITADA",checks,close:close?r(close):null,asOf:last?dateOf(last.t):null,source:result?.source||"nenhuma",oneMonthPct:recent1,threeMonthPct:recent3,stop,riskPerSharePct:close&&stop?r((1-stop/close)*100):null,diagnostic:diag,evidence:approved?[`Preço ${close?.toFixed(2)} acima de MM20 ${guide?.movingAverages.mm20} e MM50 ${guide?.movingAverages.mm50} em ${dateOf(last!.t)}.`,`Tendência ${guide?.trend.label.toLowerCase()} com ${guide?.trend.contacts} contactos e ${guide?.semaforo.greens} sinais verdes/0 vermelhos.`,`1M ${recent1}%; 3M ${recent3}%; teste histórico: ${diag!.wins}/${diag!.samples} sinais positivos (não calibra futuro).`]:[],invalidation:guide?`Perda do suporte ${guide.levels.support} € ou fecho abaixo da MM50 ${guide.movingAverages.mm50} € invalida a tese.`:"Sem informação suficiente para um plano."};
   }));
   const holdings:TacticalHolding[]=[];let invested=0;
   const bySector=new Map<string,number>(),byCountry=new Map<string,number>();

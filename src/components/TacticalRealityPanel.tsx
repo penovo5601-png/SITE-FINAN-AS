@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import type { TacticalReview } from "@/lib/tactical-reality";
-import TacticalAuditPanel from "./TacticalAuditPanel";
 const AlertTriangle = ({className=""}: {className?:string}) => <span className={className}>⚠</span>;
 const CheckCircle2 = ({className=""}: {className?:string}) => <span className={className}>✓</span>;
 const XCircle = ({className=""}: {className?:string}) => <span className={className}>✕</span>;
@@ -51,7 +50,6 @@ export function TacticalRealityPanel() {
       {error && <p role="alert" className="mt-3 rounded-xl border border-rose-800 bg-rose-950/40 p-3 text-xs text-rose-200">{error}. A lista anterior continua visível apenas quando os dados são obtidos; nenhuma ordem é inferida de dados em falta.</p>}
     </div>
 
-    <TacticalAuditPanel base="/?symbol=" />
     {report && <>
       <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
         <h2 className="text-lg font-bold text-white">1 · Auditoria da lista que foi sugerida</h2><p className="mt-1 text-xs text-slate-400">{audit!.method}</p>
@@ -61,7 +59,14 @@ export function TacticalRealityPanel() {
         <div className="mt-5 rounded-xl border border-blue-800/60 bg-blue-950/20 p-4">
           <h3 className="text-sm font-bold text-white">A tua posição (opcional) · usa os teus preços de execução</h3><p className="mt-1 text-[11px] text-slate-400">Preenche apenas as ações que realmente compraste e ainda deténs. Guardado localmente neste navegador; não enviado ao servidor. Se já vendeste ou fizeste várias operações, este cálculo NÃO representa o P/L realizado.</p>
           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{personalRows.map(x=><div key={x.symbol} className="rounded-lg border border-slate-800 bg-slate-950 p-2"><div className="flex items-center justify-between text-xs font-bold"><span>{x.symbol}</span><span className="text-slate-500">fecho {x.lastClose ?? "N/D"} €</span></div><div className="mt-2 flex gap-2"><label className="w-1/2 text-[10px] text-slate-400">Qtd<input type="number" min="0" step="1" inputMode="numeric" aria-label={`Quantidade ${x.symbol}`} value={entries[x.symbol]?.quantity ?? ""} onChange={e=>updateEntry(x.symbol,"quantity",e.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white" /></label><label className="w-1/2 text-[10px] text-slate-400">Preço médio pago (€)<input type="number" min="0" step="0.0001" inputMode="decimal" aria-label={`Preço médio pago ${x.symbol}`} value={entries[x.symbol]?.entry ?? ""} onChange={e=>updateEntry(x.symbol,"entry",e.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white" /></label></div></div>)}</div>
-          {personal.count>0 && <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900 p-3 text-xs"><b>Estimativa de marcação ao último fecho das {personal.count} posições preenchidas:</b> custo {money(personal.cost)} · valor {money(personal.value)} · <strong className={personal.value-personal.cost>=0?"text-emerald-400":"text-rose-400"}>{money(personal.value-personal.cost)} ({pct((personal.value/personal.cost-1)*100)})</strong>. Sem comissões/dividendos/impostos/execuções de venda.</div>}
+          {personal.count>0 && <>
+            <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900 p-3 text-xs"><b>Estimativa de marcação ao último fecho das {personal.count} posições preenchidas:</b> custo {money(personal.cost)} · valor {money(personal.value)} · <strong className={personal.value-personal.cost>=0?"text-emerald-400":"text-rose-400"}>{money(personal.value-personal.cost)} ({pct((personal.value/personal.cost-1)*100)})</strong>. Sem comissões/dividendos/impostos/execuções de venda.</div>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">{personalRows.filter(x=>Number(entries[x.symbol]?.quantity)>0 && Number(entries[x.symbol]?.entry)>0 && x.lastClose!==null).map(x=>{
+              const entry=Number(entries[x.symbol]!.entry), qty=Number(entries[x.symbol]!.quantity);
+              const change=(x.lastClose!/entry-1)*100;
+              return <div key={x.symbol} className={`rounded-lg border p-2 text-xs ${change<=-6?"border-rose-700 bg-rose-950/30 text-rose-200":"border-slate-700 bg-slate-900 text-slate-200"}`}><b>{x.symbol}</b> · {qty} ações · {pct(change)} ({money(qty*(x.lastClose!-entry))}){change<=-6?<p className="mt-1 font-semibold">⚠ Último fecho abaixo da referência de −6% da tua entrada. Rever o plano de risco e a posição com dados atuais; o site não sabe se vendeste nem executa stops.</p>:<p className="mt-1 text-slate-400">Referência de alerta: {money(entry*0.94)} por ação (−6% da tua entrada); não é ordem automática.</p>}</div>;
+            })}</div>
+          </>}
         </div>
         <ul className="mt-3 list-disc space-y-1 pl-4 text-[11px] text-amber-200">{audit!.limitations.map((x,i)=><li key={i}>{x}</li>)}</ul>
       </section>
