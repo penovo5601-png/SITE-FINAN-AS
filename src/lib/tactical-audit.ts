@@ -1,7 +1,8 @@
+import {createHash} from "node:crypto";
 import { getPriceHistory } from "./price-history";
 import { baseTicker } from "./providers/tradingview";
 
-export type AuditedPick={symbol:string;entryDate:string|null;lastDate:string|null;entryClose:number|null;lastClose:number|null;returnPct:number|null;worstLowPct:number|null;bestHighPct:number|null;source:string;ok:boolean};
+export type AuditedPick={symbol:string;entryDate:string|null;lastDate:string|null;entryClose:number|null;lastClose:number|null;liveClose:number|null;quoteGapPct:number|null;dataHash:string|null;returnPct:number|null;worstLowPct:number|null;bestHighPct:number|null;source:string;ok:boolean};
 export type TacticalAudit={version:string;referenceDate:string;firstList:AuditedPick[];laterList:AuditedPick[];equalWeightFirstPct:number|null;lossCount:number;winCount:number;dataAsOf:string|null;method:string;findings:string[];limitations:string[]};
 const BASE="2026-11-23";
 const FIRST=["NOS.LS","LHA.DE","HNR1.DE","DEC.PA","RED.MC","CS.PA","PHIA.AS"];
@@ -11,10 +12,11 @@ const r=(n:number)=>Math.round(n*100)/100;
 const mean=(a:number[])=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
 
 async function auditSymbol(symbol:string):Promise<AuditedPick>{
- const h=await getPriceHistory(symbol).catch(()=>null);const candles=h?.candles??[];
+ const h=await getPriceHistory(symbol,true).catch(()=>null);const candles=h?.candles??[];
  const first=candles.find(c=>date(c.t)>=BASE),last=candles.at(-1),after=first?candles.filter(c=>c.t>=first.t):[];
  const ok=!!first&&!!last&&first.t<last.t&&date(first.t)<="2026-11-27";
- return{symbol,entryDate:first?date(first.t):null,lastDate:last?date(last.t):null,entryClose:ok?r(first.c):null,lastClose:last?r(last.c):null,
+ const liveClose=last?.c??null;const quoteGapPct=null;const hash=createHash("sha256").update(JSON.stringify({symbol,candles:candles.map(c=>[c.t,c.c])})).digest("hex").slice(0,12);
+ return{symbol,entryDate:first?date(first.t):null,lastDate:last?date(last.t):null,entryClose:ok?r(first.c):null,lastClose:last?r(last.c):null,liveClose,quoteGapPct,dataHash:hash,
   returnPct:ok?r((last.c/first.c-1)*100):null,worstLowPct:ok?r((Math.min(...after.map(c=>c.l))/first.c-1)*100):null,
   bestHighPct:ok?r((Math.max(...after.map(c=>c.h))/first.c-1)*100):null,source:h?.provider??"nenhuma",ok};
 }
